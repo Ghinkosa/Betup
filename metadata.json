@@ -1,0 +1,6 @@
+{
+  "name": "Game Aggregator & Agent Management System",
+  "description": "An interactive management dashboard for a multi-tier betting network (Admin, Super Agent, Agent, Player) featuring an aggregated, single-API integration for game providers (slots, sports, table, live dealer).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
