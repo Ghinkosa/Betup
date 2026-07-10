@@ -4,8 +4,9 @@ import path from "path";
 import fs from "fs";
 import { MongoClient, Db } from "mongodb";
 import { createServer as createViteServer } from "vite";
+import { getSystemState } from "./src/utils/db";
 
-dotenv.config();
+dotenv.config({ override: true });
 
 const app = express();
 const PORT = 3000;
@@ -16,6 +17,9 @@ app.use(express.urlencoded({ limit: "50mb", extended: true }));
 // MongoDB connection variables
 let mongoClient: MongoClient | null = null;
 let db: Db | null = null;
+
+// Local JSON file path for development fallback when MongoDB is not connected
+const SANDBOX_STATE_FILE = path.join(process.cwd(), "state-sandbox.json");
 
 // Save state to separate MongoDB collections helper
 async function saveToMongoCollections(database: Db, state: any) {
@@ -130,7 +134,6 @@ async function connectToMongoDB() {
       const accountsCount = await db.collection("accounts").countDocuments();
       if (accountsCount === 0) {
         console.log("🌱 Collections are empty. Seeding default tables/collections to MongoDB...");
-        const { getSystemState } = await import("./src/utils/db");
         const defaultState = getSystemState();
         await saveToMongoCollections(db, defaultState);
         console.log("🌱 Successfully seeded all MongoDB tables/collections!");
@@ -173,11 +176,24 @@ app.get("/api/state", async (req, res) => {
       }
     }
 
-    // Return 503 Service Unavailable if MongoDB connection is not active
-    return res.status(503).json({ 
-      success: false, 
-      source: "mongodb_offline", 
-      state: null, 
+    // Fallback: load from state-sandbox.json if it exists, or generate default state
+    let fallbackState: any = null;
+    if (fs.existsSync(SANDBOX_STATE_FILE)) {
+      try {
+        const fileData = fs.readFileSync(SANDBOX_STATE_FILE, "utf-8");
+        fallbackState = JSON.parse(fileData);
+      } catch (err) {
+        console.error("Error reading fallback sandbox file:", err);
+      }
+    }
+    if (!fallbackState) {
+      fallbackState = getSystemState();
+    }
+
+    return res.json({ 
+      success: true, 
+      source: "file", 
+      state: fallbackState, 
       dbConnected: false, 
       dbError: mongoConnectionError || "MongoDB connection is not active or MONGODB_URI is missing."
     });
@@ -206,13 +222,25 @@ app.post("/api/state", async (req, res) => {
       return res.json({ success: true, savedTo: "mongodb_collections", dbConnected: true });
     }
 
-    // Return 503 Service Unavailable if MongoDB is not connected and we can't persist changes
-    return res.status(503).json({ 
-      success: false, 
-      savedTo: "failed_mongodb_offline", 
-      dbConnected: false,
-      dbError: mongoConnectionError || "MongoDB database is not connected. Changes could not be saved."
-    });
+    // Fallback: save to local state-sandbox.json
+    try {
+      fs.writeFileSync(SANDBOX_STATE_FILE, JSON.stringify(newState, null, 2), "utf-8");
+      return res.json({ 
+        success: true, 
+        savedTo: "file", 
+        warning: "MongoDB not connected. Saved to state-sandbox.json locally.",
+        dbConnected: false,
+        dbError: mongoConnectionError
+      });
+    } catch (writeErr: any) {
+      console.error("Failed to write to local state-sandbox.json fallback file:", writeErr);
+      return res.status(500).json({
+        success: false,
+        savedTo: "failed_write_error",
+        dbConnected: false,
+        dbError: `MongoDB offline and failed to save to local sandbox file: ${writeErr.message}`
+      });
+    }
   } catch (error: any) {
     console.error("POST /api/state error:", error);
     res.status(500).json({ success: false, error: error.message || "Internal server error" });

@@ -196,56 +196,7 @@ export default function App() {
     }
   };
 
-  if (dbStatus && !dbStatus.connected) {
-    return (
-      <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-6 text-slate-100">
-        <div className="w-full max-w-lg bg-slate-900 border border-rose-500/30 rounded-2xl p-6 shadow-2xl space-y-6">
-          <div className="flex items-center gap-3 border-b border-slate-800 pb-4">
-            <div className="p-3 bg-rose-500/10 text-rose-400 rounded-xl">
-              <div className="h-5 w-5 rounded-full bg-rose-500 animate-pulse" />
-            </div>
-            <div>
-              <h1 className="text-lg font-bold uppercase tracking-wider text-slate-100">MongoDB Offline</h1>
-              <p className="text-xs text-slate-400 font-mono">Strict Remote Database Mode</p>
-            </div>
-          </div>
 
-          <div className="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-2">
-            <div className="flex items-center gap-2 text-rose-400 text-xs font-mono font-bold">
-              <span>●</span> Connection Error:
-            </div>
-            <p className="text-xs text-rose-300 font-mono bg-rose-950/20 p-3 rounded-lg border border-rose-950/40 break-words leading-relaxed">
-              {dbStatus.error || "Could not establish an active connection with your remote MongoDB Atlas database."}
-            </p>
-          </div>
-
-          <div className="space-y-3">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">How to restore connection:</h3>
-            <ul className="text-xs text-slate-400 font-mono list-decimal pl-4 space-y-2 leading-relaxed">
-              <li>
-                Ensure you have set the <code className="text-cyan-400 font-bold bg-slate-950 px-1.5 py-0.5 rounded">MONGODB_URI</code> environment variable inside your Vercel settings or <code className="text-cyan-400 font-bold bg-slate-950 px-1.5 py-0.5 rounded">.env</code> file.
-              </li>
-              <li>
-                Confirm that your database name, user credentials, and network IP whitelist access are allowed (whitelist <code className="text-cyan-400 font-bold bg-slate-950 px-1.5 py-0.5 rounded">0.0.0.0/0</code> in MongoDB Atlas).
-              </li>
-            </ul>
-          </div>
-
-          <div className="pt-2 flex gap-3">
-            <button
-              onClick={() => {
-                window.location.reload();
-              }}
-              className="flex-1 py-2.5 bg-gradient-to-r from-cyan-600 to-cyan-500 hover:from-cyan-500 hover:to-cyan-400 text-slate-950 font-bold rounded-xl text-xs uppercase tracking-wider transition-all shadow-lg shadow-cyan-500/10 cursor-pointer flex items-center justify-center gap-2 font-mono"
-            >
-              <RefreshCw size={13} />
-              <span>Retry Connection</span>
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   if (!state) {
     return (

@@ -239,26 +239,81 @@ const DEFAULT_BETS: BetLog[] = [
 let inMemoryState: SystemState | null = null;
 
 export function getSystemState(): SystemState {
+  if (typeof window === 'undefined') {
+    if (inMemoryState) {
+      return inMemoryState;
+    }
+    const initialState: SystemState = {
+      accounts: DEFAULT_ACCOUNTS,
+      providers: INITIAL_PROVIDERS,
+      config: DEFAULT_CONFIG,
+      transactions: DEFAULT_TRANSACTIONS,
+      bets: DEFAULT_BETS,
+      cashRequests: [],
+      agentPointRequests: []
+    };
+    inMemoryState = initialState;
+    return initialState;
+  }
+
   if (inMemoryState) {
     return inMemoryState;
   }
 
-  const initialState: SystemState = {
-    accounts: DEFAULT_ACCOUNTS,
-    providers: INITIAL_PROVIDERS,
-    config: DEFAULT_CONFIG,
-    transactions: DEFAULT_TRANSACTIONS,
-    bets: DEFAULT_BETS,
-    cashRequests: [],
-    agentPointRequests: []
-  };
+  const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
+  if (!saved) {
+    const initialState: SystemState = {
+      accounts: DEFAULT_ACCOUNTS,
+      providers: INITIAL_PROVIDERS,
+      config: DEFAULT_CONFIG,
+      transactions: DEFAULT_TRANSACTIONS,
+      bets: DEFAULT_BETS,
+      cashRequests: [],
+      agentPointRequests: []
+    };
+    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(initialState));
+    inMemoryState = initialState;
+    return initialState;
+  }
 
-  inMemoryState = initialState;
-  return initialState;
+  try {
+    const parsed = JSON.parse(saved);
+    if (!parsed.cashRequests) {
+      parsed.cashRequests = [];
+    }
+    if (!parsed.agentPointRequests) {
+      parsed.agentPointRequests = [];
+    }
+    // Ensure all accounts have a password (fallback to 'password')
+    if (parsed.accounts && Array.isArray(parsed.accounts)) {
+      parsed.accounts = parsed.accounts.map((a: any) => ({
+        ...a,
+        password: a.password || 'password'
+      }));
+    }
+    inMemoryState = parsed;
+    return parsed;
+  } catch (e) {
+    console.error('Failed to parse persistent state, re-seeding', e);
+    const initialState: SystemState = {
+      accounts: DEFAULT_ACCOUNTS,
+      providers: INITIAL_PROVIDERS,
+      config: DEFAULT_CONFIG,
+      transactions: DEFAULT_TRANSACTIONS,
+      bets: DEFAULT_BETS,
+      cashRequests: [],
+      agentPointRequests: []
+    };
+    inMemoryState = initialState;
+    return initialState;
+  }
 }
 
 export function saveSystemState(state: SystemState) {
   inMemoryState = state;
+  if (typeof window !== 'undefined') {
+    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(state));
+  }
 }
 
 // Balance transfer action
